@@ -1,0 +1,154 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Manage Users{% endblock %}
+{% block sidebar_role %}Admin Panel{% endblock %}
+{% block page_title %}Manage Users{% endblock %}
+{% block page_subtitle %}View, edit, and manage all registered caregivers{% endblock %}
+
+{% block sidebar_nav %}
+<div class="nav-section">
+    <div class="nav-section-title">Main</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="nav-item">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="nav-item active">
+        <i data-lucide="users" class="nav-icon"></i> Manage Users
+    </a>
+    <a href="{{ url_for('admin.logs') }}" class="nav-item">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall Logs
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Detection</div>
+    <a href="{{ url_for('detection.upload') }}" class="nav-item">
+        <i data-lucide="video" class="nav-icon"></i> Analyze Video
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Account</div>
+    <a href="{{ url_for('auth.logout') }}" class="nav-item">
+        <i data-lucide="log-out" class="nav-icon"></i> Logout
+    </a>
+</div>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="events-card">
+    <div class="card-header">
+        <h3><i data-lucide="users" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Registered Users ({{ users | length }})</h3>
+    </div>
+    <div class="table-container">
+        {% if users %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Primary Contact</th>
+                    <th>Secondary</th>
+                    <th>Third</th>
+                    <th>Registered</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>#{{ user.id }}</td>
+                    <td><strong>{{ user.name }}</strong></td>
+                    <td>{{ user.email }}</td>
+                    <td>
+                        {% if user.role == 'admin' %}
+                        <span class="badge badge-info">Admin</span>
+                        {% else %}
+                        <span class="badge badge-success">Caregiver</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ user.contact_1 or '—' }}</td>
+                    <td>{{ user.contact_2 or '—' }}</td>
+                    <td>{{ user.contact_3 or '—' }}</td>
+                    <td class="text-sm">{{ user.created_at }}</td>
+                    <td>
+                        <div class="flex gap-sm">
+                            <button 
+                                class="btn btn-secondary btn-sm edit-user-btn"
+                                data-id="{{ user.id }}"
+                                data-name="{{ user.name }}"
+                                data-email="{{ user.email }}"
+                                data-role="{{ user.role }}"
+                                data-contact1="{{ user.contact_1 }}"
+                                data-contact2="{{ user.contact_2 }}"
+                                data-contact3="{{ user.contact_3 }}"
+                            ><i data-lucide="edit-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Edit</button>
+                            {% if user.role != 'admin' %}
+                            <form class="delete-user-form" method="POST" action="{{ url_for('admin.remove_user', user_id=user.id) }}" style="display:inline;">
+                                <button type="submit" class="btn btn-danger btn-sm"><i data-lucide="trash-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Delete</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon"><i data-lucide="user"></i></div>
+            <h3>No Users Found</h3>
+            <p>No users have registered yet.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal-overlay" id="edit-user-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3><i data-lucide="edit-2" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Edit User</h3>
+            <button class="close-modal" onclick="closeModal('edit-user-modal')">&times;</button>
+        </div>
+        <form id="edit-user-form" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="edit-name">Full Name</label>
+                    <input type="text" class="form-input" id="edit-name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-email">Email</label>
+                    <input type="email" class="form-input" id="edit-email" name="email" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-role">Role</label>
+                    <select class="form-input" id="edit-role" name="role">
+                        <option value="caregiver">Caregiver</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-contact1">Primary Contact</label>
+                    <input type="tel" class="form-input" id="edit-contact1" name="contact_1" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-contact2">Secondary Contact</label>
+                    <input type="tel" class="form-input" id="edit-contact2" name="contact_2">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit-contact3">Third Contact</label>
+                    <input type="tel" class="form-input" id="edit-contact3" name="contact_3">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('edit-user-modal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

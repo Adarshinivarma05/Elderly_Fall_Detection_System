@@ -1,0 +1,114 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Analyze Video{% endblock %}
+{% block sidebar_role %}{{ session.get('user_role', 'user') | capitalize }}{% endblock %}
+{% block page_title %}Analyze Video{% endblock %}
+{% block page_subtitle %}Upload a pre-recorded video for AI-powered fall detection{% endblock %}
+
+{% block sidebar_nav %}
+{% if session.get('user_role') == 'admin' %}
+<div class="nav-section">
+    <div class="nav-section-title">Main</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="nav-item">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="nav-item">
+        <i data-lucide="users" class="nav-icon"></i> Manage Users
+    </a>
+    <a href="{{ url_for('admin.logs') }}" class="nav-item">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall Logs
+    </a>
+</div>
+{% else %}
+<div class="nav-section">
+    <div class="nav-section-title">Overview</div>
+    <a href="{{ url_for('caregiver.dashboard') }}" class="nav-item">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('caregiver.logs') }}" class="nav-item">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall History
+    </a>
+</div>
+{% endif %}
+<div class="nav-section">
+    <div class="nav-section-title">Detection</div>
+    <a href="{{ url_for('detection.upload') }}" class="nav-item active">
+        <i data-lucide="video" class="nav-icon"></i> Analyze Video
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Account</div>
+    {% if session.get('user_role') != 'admin' %}
+    <a href="{{ url_for('caregiver.profile') }}" class="nav-item">
+        <i data-lucide="settings" class="nav-icon"></i> Profile & Contacts
+    </a>
+    {% endif %}
+    <a href="{{ url_for('auth.logout') }}" class="nav-item">
+        <i data-lucide="log-out" class="nav-icon"></i> Logout
+    </a>
+</div>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="card">
+    <div class="card-header">
+        <h3 style="font-size: 1rem;"><i data-lucide="video" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Upload Video for Fall Detection</h3>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('detection.upload') }}" enctype="multipart/form-data" id="upload-form">
+            <div class="upload-zone" id="upload-zone">
+                <div class="upload-icon"><i data-lucide="folder-up"></i></div>
+                <h3>Drag & Drop Video Here</h3>
+                <p>or click to browse files</p>
+                <p class="text-sm text-muted">Supported formats: MP4, AVI, MOV, MKV, WMV (max 500MB)</p>
+                <input type="file" name="video" id="video-input" accept=".mp4,.avi,.mov,.mkv,.wmv" required>
+            </div>
+
+            <div id="file-name" style="display:none; margin-top: 1rem; padding: 0.75rem 1rem; background: var(--primary-50); border-radius: var(--radius); color: var(--primary-dark); font-weight: 500; font-size: 0.875rem;">
+            </div>
+
+            <div style="margin-top: 1.5rem; display: flex; gap: 1rem; align-items: center;">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i data-lucide="search" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Start Analysis
+                </button>
+                <span class="text-muted text-sm">YOLOv8 AI model will process each video frame</span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- How It Works -->
+<div class="card mt-xl">
+    <div class="card-header">
+        <h3 style="font-size: 1rem;"><i data-lucide="info"></i> How Detection Works</h3>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-4">
+            <div style="text-align: center; padding: 1rem;">
+                <div style="font-size: 2rem; margin-bottom: 0.5rem;"><i data-lucide="upload" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i></div>
+                <h4 style="font-size: 0.9rem; margin-bottom: 0.25rem;">1. Upload</h4>
+                <p class="text-sm text-muted" style="margin: 0;">Upload your video file</p>
+            </div>
+            <div style="text-align: center; padding: 1rem;">
+                <div style="font-size: 2rem; margin-bottom: 0.5rem;"><i data-lucide="cpu" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></div>
+                <h4 style="font-size: 0.9rem; margin-bottom: 0.25rem;">2. Detect</h4>
+                <p class="text-sm text-muted" style="margin: 0;">YOLOv8 finds people</p>
+            </div>
+            <div style="text-align: center; padding: 1rem;">
+                <div style="font-size: 2rem; margin-bottom: 0.5rem;"><i data-lucide="ruler" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></div>
+                <h4 style="font-size: 0.9rem; margin-bottom: 0.25rem;">3. Analyze</h4>
+                <p class="text-sm text-muted" style="margin: 0;">Posture ratio checked</p>
+            </div>
+            <div style="text-align: center; padding: 1rem;">
+                <div style="font-size: 2rem; margin-bottom: 0.5rem;"><i data-lucide="bell-ring"></i></div>
+                <h4 style="font-size: 0.9rem; margin-bottom: 0.25rem;">4. Alert</h4>
+                <p class="text-sm text-muted" style="margin: 0;">SMS + call triggered</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/detection.js') }}"></script>
+{% endblock %}

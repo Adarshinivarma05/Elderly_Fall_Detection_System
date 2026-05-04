@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=3">
+{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-container" style="max-width: 540px;">
+        <a href="/" class="back-home">← Back to Home</a>
+
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-logo"><i data-lucide="shield"></i></div>
+                <h2>Create Account</h2>
+                <p>Register as a caregiver on FallGuard AI</p>
+            </div>
+
+            <form class="auth-form" method="POST" action="{{ url_for('auth.register') }}" id="register-form">
+                <!-- Name & Email -->
+                <div class="form-group">
+                    <label class="form-label" for="name">Full Name</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon"><i data-lucide="user"></i></span>
+                        <input 
+                            type="text" 
+                            class="form-input" 
+                            id="name" 
+                            name="name" 
+                            placeholder="Enter your full name"
+                            value="{{ name if name else '' }}"
+                            required
+                            minlength="2"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email Address</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon"><i data-lucide="mail" style="width:14px;height:14px;"></i></span>
+                        <input 
+                            type="email" 
+                            class="form-input" 
+                            id="email" 
+                            name="email" 
+                            placeholder="Enter your email"
+                            value="{{ email if email else '' }}"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <!-- Password -->
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="input-with-icon">
+                            <span class="input-icon"><i data-lucide="lock" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></span>
+                            <input 
+                                type="password" 
+                                class="form-input" 
+                                id="password" 
+                                name="password" 
+                                placeholder="Min 6 characters"
+                                required
+                                minlength="6"
+                            >
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="confirm_password">Confirm Password</label>
+                        <div class="input-with-icon">
+                            <span class="input-icon"><i data-lucide="lock" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></span>
+                            <input 
+                                type="password" 
+                                class="form-input" 
+                                id="confirm_password" 
+                                name="confirm_password" 
+                                placeholder="Re-enter password"
+                                required
+                                minlength="6"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <div class="auth-divider">Emergency Contacts</div>
+
+                <!-- Contacts -->
+                <div class="form-group">
+                    <label class="form-label" style="display:flex; align-items:center; gap:6px;" for="contact_1">
+                        Primary Contact Number *
+                        <span title="⚠️ Important: If using a Twilio Trial account, you MUST verify this number in your Twilio Dashboard first, otherwise SMS and Calls will fail to send!" style="cursor:help; display:inline-flex; color:#3b82f6;">
+                            <i data-lucide="info" style="width:14px;height:14px;"></i>
+                        </span>
+                    </label>
+                    <div class="input-with-icon">
+                        <span class="input-icon"><i data-lucide="smartphone" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></span>
+                        <input 
+                            type="tel" 
+                            class="form-input" 
+                            id="contact_1" 
+                            name="contact_1" 
+                            placeholder="+1234567890 (E.164 format)"
+                            value="{{ contact_1 if contact_1 else '' }}"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label" for="contact_2">Secondary Contact</label>
+                        <div class="input-with-icon">
+                            <span class="input-icon"><i data-lucide="smartphone" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></span>
+                            <input 
+                                type="tel" 
+                                class="form-input" 
+                                id="contact_2" 
+                                name="contact_2" 
+                                placeholder="Optional"
+                                value="{{ contact_2 if contact_2 else '' }}"
+                            >
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="contact_3">Third Contact</label>
+                        <div class="input-with-icon">
+                            <span class="input-icon"><i data-lucide="smartphone" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></span>
+                            <input 
+                                type="tel" 
+                                class="form-input" 
+                                id="contact_3" 
+                                name="contact_3" 
+                                placeholder="Optional"
+                                value="{{ contact_3 if contact_3 else '' }}"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <div class="auth-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">Create Account</button>
+                </div>
+            </form>
+
+            <div class="auth-footer">
+                Already have an account? <a href="{{ url_for('auth.login') }}">Sign In</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Client-side validation
+    document.getElementById('register-form').addEventListener('submit', function(e) {
+        var password = document.getElementById('password').value;
+        var confirm = document.getElementById('confirm_password').value;
+
+        if (password !== confirm) {
+            e.preventDefault();
+            alert('Passwords do not match!');
+            return false;
+        }
+
+        if (password.length < 6) {
+            e.preventDefault();
+            alert('Password must be at least 6 characters.');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

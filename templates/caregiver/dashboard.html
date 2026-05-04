@@ -1,0 +1,175 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Caregiver Dashboard{% endblock %}
+{% block sidebar_role %}Caregiver{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+{% block page_subtitle %}Your personal fall detection monitoring and alerts{% endblock %}
+
+{% block sidebar_nav %}
+<div class="nav-section">
+    <div class="nav-section-title">Overview</div>
+    <a href="{{ url_for('caregiver.dashboard') }}" class="nav-item active">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('caregiver.logs') }}" class="nav-item">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall History
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Detection</div>
+    <a href="{{ url_for('detection.upload') }}" class="nav-item">
+        <i data-lucide="video" class="nav-icon"></i> Analyze Video
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Account</div>
+    <a href="{{ url_for('caregiver.profile') }}" class="nav-item">
+        <i data-lucide="settings" class="nav-icon"></i> Profile & Contacts
+    </a>
+    <a href="{{ url_for('auth.logout') }}" class="nav-item">
+        <i data-lucide="log-out" class="nav-icon"></i> Logout
+    </a>
+</div>
+{% endblock %}
+
+{% block dashboard_content %}
+<!-- Stat Cards -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icon red"><i data-lucide="alert-triangle"></i></div>
+        <div class="stat-content">
+            <h3>{{ stats.today }}</h3>
+            <p>Falls Today</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange"><i data-lucide="calendar"></i></div>
+        <div class="stat-content">
+            <h3>{{ stats.this_week }}</h3>
+            <p>Falls This Week</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple"><i data-lucide="clipboard-list" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></div>
+        <div class="stat-content">
+            <h3>{{ stats.total }}</h3>
+            <p>Total Falls</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i data-lucide="check-circle"></i></div>
+        <div class="stat-content">
+            <h3>{{ stats.alerts_sent }}</h3>
+            <p>Alerts Sent</p>
+        </div>
+    </div>
+</div>
+
+<!-- Emergency Contacts Quick View -->
+{% if user %}
+<div class="card mb-xl">
+    <div class="card-header">
+        <h3 style="font-size: 1rem;"><i data-lucide="smartphone" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Your Emergency Contacts</h3>
+        <a href="{{ url_for('caregiver.profile') }}" class="btn btn-secondary btn-sm">Edit Contacts</a>
+    </div>
+    <div class="card-body">
+        <div class="grid grid-3">
+            <div>
+                <p class="text-muted text-sm" style="margin-bottom: 4px;">Primary Contact</p>
+                <strong>{{ user.contact_1 or 'Not set' }}</strong>
+            </div>
+            <div>
+                <p class="text-muted text-sm" style="margin-bottom: 4px;">Secondary Contact</p>
+                <strong>{{ user.contact_2 or 'Not set' }}</strong>
+            </div>
+            <div>
+                <p class="text-muted text-sm" style="margin-bottom: 4px;">Third Contact</p>
+                <strong>{{ user.contact_3 or 'Not set' }}</strong>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Charts -->
+<div class="charts-row">
+    <div class="chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="bar-chart-2" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Falls Per Day (Last 7 Days)</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-canvas-container">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="chart-card">
+        <div class="card-header">
+            <h3><i data-lucide="trending-up" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Weekly Trend</h3>
+        </div>
+        <div class="card-body">
+            <div class="chart-canvas-container">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Events -->
+<div class="events-card">
+    <div class="card-header">
+        <h3><i data-lucide="clock" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Recent Fall Alerts</h3>
+        <a href="{{ url_for('caregiver.logs') }}" class="btn btn-secondary btn-sm">View All →</a>
+    </div>
+    <div class="table-container">
+        {% if recent_events %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Status</th>
+                    <th>Video</th>
+                    <th>Alert Sent</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in recent_events %}
+                <tr>
+                    <td>#{{ event.id }}</td>
+                    <td>{{ event.timestamp }}</td>
+                    <td>
+                        {% if event.status == 'confirmed' %}
+                        <span class="badge badge-danger"><i data-lucide="alert-triangle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;"></i> Confirmed</span>
+                        {% else %}
+                        <span class="badge badge-warning">{{ event.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-sm">{{ event.video_filename or '—' }}</td>
+                    <td>
+                        {% if event.alert_sent %}
+                        <span class="badge badge-success"><i data-lucide="check-circle"></i> Sent</span>
+                        {% else %}
+                        <span class="badge badge-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-sm">{{ event.notes or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon"><i data-lucide="smile"></i></div>
+            <h3>No Falls Detected</h3>
+            <p>Great news! No fall events have been detected for your account.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/caregiver.js') }}"></script>
+{% endblock %}

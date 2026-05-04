@@ -1,0 +1,28 @@
+# Virtual environments
+venv/
+venv_new/
+.venv/
+env/
+
+# Environment secrets
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Database (ephemeral on deploy — recreated on start)
+fall_detection.db
+
+# Uploaded videos (ephemeral on deploy)
+static/uploads/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

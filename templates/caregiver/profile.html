@@ -1,0 +1,154 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Profile & Contacts{% endblock %}
+{% block sidebar_role %}Caregiver{% endblock %}
+{% block page_title %}Profile & Contacts{% endblock %}
+{% block page_subtitle %}Update your personal information and emergency contacts{% endblock %}
+
+{% block sidebar_nav %}
+<div class="nav-section">
+    <div class="nav-section-title">Overview</div>
+    <a href="{{ url_for('caregiver.dashboard') }}" class="nav-item">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('caregiver.logs') }}" class="nav-item">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall History
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Detection</div>
+    <a href="{{ url_for('detection.upload') }}" class="nav-item">
+        <i data-lucide="video" class="nav-icon"></i> Analyze Video
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Account</div>
+    <a href="{{ url_for('caregiver.profile') }}" class="nav-item active">
+        <i data-lucide="settings" class="nav-icon"></i> Profile & Contacts
+    </a>
+    <a href="{{ url_for('auth.logout') }}" class="nav-item">
+        <i data-lucide="log-out" class="nav-icon"></i> Logout
+    </a>
+</div>
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="profile-grid">
+    <!-- Contact Info Card -->
+    <div class="card">
+        <div class="card-header">
+            <h3 style="font-size: 1rem;"><i data-lucide="smartphone" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Personal Info & Emergency Contacts</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('caregiver.profile') }}">
+                <input type="hidden" name="action" value="update_contacts">
+
+                <div class="form-group">
+                    <label class="form-label" for="name">Full Name</label>
+                    <input type="text" class="form-input" id="name" name="name" 
+                           value="{{ user.name }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email-display">Email</label>
+                    <input type="email" class="form-input" id="email-display" 
+                           value="{{ user.email }}" disabled 
+                           style="background: var(--background); cursor: not-allowed;">
+                    <small class="text-muted" style="font-size: 0.75rem; margin-top: 4px; display: block;">
+                        Email cannot be changed. Contact admin for assistance.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="contact_1">Primary Contact Number *</label>
+                    <input type="tel" class="form-input" id="contact_1" name="contact_1" 
+                           value="{{ user.contact_1 }}" required 
+                           placeholder="+1234567890">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="contact_2">Secondary Contact</label>
+                    <input type="tel" class="form-input" id="contact_2" name="contact_2" 
+                           value="{{ user.contact_2 or '' }}" 
+                           placeholder="Optional">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="contact_3">Third Contact</label>
+                    <input type="tel" class="form-input" id="contact_3" name="contact_3" 
+                           value="{{ user.contact_3 or '' }}" 
+                           placeholder="Optional">
+                </div>
+
+                <button type="submit" class="btn btn-primary"><i data-lucide="save" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Change Password Card -->
+    <div class="card">
+        <div class="card-header">
+            <h3 style="font-size: 1rem;"><i data-lucide="lock" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Change Password</h3>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('caregiver.profile') }}" id="password-form">
+                <input type="hidden" name="action" value="change_password">
+
+                <div class="form-group">
+                    <label class="form-label" for="current_password">Current Password</label>
+                    <input type="password" class="form-input" id="current_password" 
+                           name="current_password" required 
+                           placeholder="Enter current password">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="new_password">New Password</label>
+                    <input type="password" class="form-input" id="new_password" 
+                           name="new_password" required minlength="6"
+                           placeholder="Min 6 characters">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="confirm_password">Confirm New Password</label>
+                    <input type="password" class="form-input" id="confirm_password" 
+                           name="confirm_password" required minlength="6"
+                           placeholder="Re-enter new password">
+                </div>
+
+                <button type="submit" class="btn btn-primary"><i data-lucide="key" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Update Password</button>
+            </form>
+        </div>
+
+        <!-- Account Info -->
+        <div class="card-footer">
+            <div class="text-sm text-muted">
+                <strong>Account Details</strong><br>
+                Role: <span class="badge badge-success" style="margin-left: 4px;">{{ user.role | capitalize }}</span><br>
+                Registered: {{ user.created_at }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Password change validation
+    document.getElementById('password-form').addEventListener('submit', function(e) {
+        var newPwd = document.getElementById('new_password').value;
+        var confirmPwd = document.getElementById('confirm_password').value;
+
+        if (newPwd !== confirmPwd) {
+            e.preventDefault();
+            alert('New passwords do not match!');
+            return false;
+        }
+
+        if (newPwd.length < 6) {
+            e.preventDefault();
+            alert('Password must be at least 6 characters.');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

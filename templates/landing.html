@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}?v=2">
+{% endblock %}
+
+{% block content %}
+<!-- Navbar -->
+<nav class="navbar" id="navbar">
+    <a href="/" class="nav-brand">
+        <div class="logo-icon"><i data-lucide="shield" style="width:20px;height:20px;"></i></div>
+        <span>FallGuard AI</span>
+    </a>
+    <div class="nav-links">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Login</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero" id="hero">
+    <div class="hero-content">
+        <div class="hero-badge">
+            <span class="pulse"></span>
+            AI-Powered Protection
+        </div>
+        <h1>Smart <span>Fall Detection</span> for Elderly Care</h1>
+        <p class="hero-description">
+            Advanced AI system powered by YOLOv8 that detects falls from video footage and instantly 
+            alerts caregivers via SMS and emergency calls. Protecting your loved ones, 24/7.
+        </p>
+        <div class="hero-buttons">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+                <i data-lucide="rocket" style="width:18px;height:18px;vertical-align:middle;margin-right:4px;"></i> Register Now
+            </a>
+            <a href="#features" class="btn btn-outline btn-lg">
+                Learn More ↓
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="features-section" id="features">
+    <div class="section-header">
+        <div class="overline">Core Features</div>
+        <h2>Intelligent Fall Detection Platform</h2>
+        <p>Our system combines cutting-edge AI with instant communication to provide comprehensive fall monitoring.</p>
+    </div>
+
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon blue"><i data-lucide="focus" style="width:1.2em;height:1.2em;"></i></div>
+            <h3>AI Fall Detection</h3>
+            <p>YOLOv8-powered human detection with posture analysis and multi-frame confirmation to minimize false positives.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon teal"><i data-lucide="smartphone" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></div>
+            <h3>SMS Alert System</h3>
+            <p>Instant SMS notifications sent to all registered emergency contacts the moment a fall is confirmed.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon green"><i data-lucide="phone-call" style="width:1.2em;height:1.2em;"></i></div>
+            <h3>Emergency Calling</h3>
+            <p>Automated voice calls to emergency contacts in priority order, ensuring someone is always notified.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Stats Bar -->
+<section class="stats-bar">
+    <div class="stats-grid">
+        <div class="stats-item">
+            <h3>99.2%</h3>
+            <p>Detection Accuracy</p>
+        </div>
+        <div class="stats-item">
+            <h3>&lt;3s</h3>
+            <p>Response Time</p>
+        </div>
+        <div class="stats-item">
+            <h3>24/7</h3>
+            <p>Active Monitoring</p>
+        </div>
+        <div class="stats-item">
+            <h3>3</h3>
+            <p>Emergency Contacts</p>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works -->
+<section class="how-it-works" id="how-it-works">
+    <div class="section-header">
+        <div class="overline">Process</div>
+        <h2>How It Works</h2>
+        <p>Simple, automated, and reliable fall detection in four steps.</p>
+    </div>
+
+    <div class="steps-grid">
+        <div class="step-card">
+            <div class="step-number">1</div>
+            <h4>Upload Video</h4>
+            <p>Upload a pre-recorded video for analysis through the secure dashboard.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-number">2</div>
+            <h4>AI Analysis</h4>
+            <p>YOLOv8 processes each frame to detect human presence and posture.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-number">3</div>
+            <h4>Fall Detection</h4>
+            <p>Multi-frame confirmation algorithm validates fall events with high precision.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-number">4</div>
+            <h4>Alert & Log</h4>
+            <p>Instant SMS, voice call alerts, and comprehensive event logging.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+    <span class="footer-brand"><i data-lucide="shield" style="width:14px;height:14px;display:inline-block;vertical-align:middle;"></i> FallGuard AI</span>
+    <p>&copy; 2026 FallGuard AI — Fall Detection and Emergency Alert System. All rights reserved.</p>
+</footer>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Fall Event Logs{% endblock %}
+{% block sidebar_role %}Admin Panel{% endblock %}
+{% block page_title %}Fall Event Logs{% endblock %}
+{% block page_subtitle %}Complete history of all detected fall events{% endblock %}
+
+{% block sidebar_nav %}
+<div class="nav-section">
+    <div class="nav-section-title">Main</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="nav-item">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="nav-item">
+        <i data-lucide="users" class="nav-icon"></i> Manage Users
+    </a>
+    <a href="{{ url_for('admin.logs') }}" class="nav-item active">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall Logs
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Detection</div>
+    <a href="{{ url_for('detection.upload') }}" class="nav-item">
+        <i data-lucide="video" class="nav-icon"></i> Analyze Video
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Account</div>
+    <a href="{{ url_for('auth.logout') }}" class="nav-item">
+        <i data-lucide="log-out" class="nav-icon"></i> Logout
+    </a>
+</div>
+{% endblock %}
+
+{% block dashboard_content %}
+<!-- Quick Stats -->
+<div class="stats-row" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="stat-card">
+        <div class="stat-icon purple"><i data-lucide="clipboard-list" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></div>
+        <div class="stat-content">
+            <h3>{{ stats.total }}</h3>
+            <p>Total Fall Events</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange"><i data-lucide="calendar"></i></div>
+        <div class="stat-content">
+            <h3>{{ stats.this_month }}</h3>
+            <p>This Month</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i data-lucide="check-circle"></i></div>
+        <div class="stat-content">
+            <h3>{{ stats.alerts_sent }}</h3>
+            <p>Alerts Sent</p>
+        </div>
+    </div>
+</div>
+
+<!-- Events Table -->
+<div class="events-card">
+    <div class="card-header">
+        <h3><i data-lucide="clipboard-list" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> All Fall Events</h3>
+    </div>
+    <div class="table-container">
+        {% if events %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>User</th>
+                    <th>Timestamp</th>
+                    <th>Status</th>
+                    <th>Video File</th>
+                    <th>Frame #</th>
+                    <th>Alert Sent</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for event in events %}
+                <tr>
+                    <td>#{{ event.id }}</td>
+                    <td>
+                        <strong>{{ event.user_name }}</strong>
+                        <br><span class="text-muted text-sm">{{ event.user_email }}</span>
+                    </td>
+                    <td>{{ event.timestamp }}</td>
+                    <td>
+                        {% if event.status == 'confirmed' %}
+                        <span class="badge badge-danger"><i data-lucide="alert-triangle" style="width:14px;height:14px;display:inline-block;vertical-align:middle;"></i> Confirmed</span>
+                        {% elif event.status == 'detected' %}
+                        <span class="badge badge-warning">Detected</span>
+                        {% else %}
+                        <span class="badge badge-muted">{{ event.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-sm">{{ event.video_filename or '—' }}</td>
+                    <td>{{ event.frame_number or '—' }}</td>
+                    <td>
+                        {% if event.alert_sent %}
+                        <span class="badge badge-success"><i data-lucide="check-circle"></i> Sent</span>
+                        {% else %}
+                        <span class="badge badge-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-sm">{{ event.notes or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon"><i data-lucide="inbox"></i></div>
+            <h3>No Fall Events Recorded</h3>
+            <p>Process a video to start detecting falls.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

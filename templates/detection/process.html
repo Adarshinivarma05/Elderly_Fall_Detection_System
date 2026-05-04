@@ -1,0 +1,385 @@
+{% extends "dashboard_base.html" %}
+
+{% block title %}Processing Video{% endblock %}
+{% block sidebar_role %}{{ session.get('user_role', 'user') | capitalize }}{% endblock %}
+{% block page_title %}<i data-lucide="search" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Video Analysis{% endblock %}
+{% block page_subtitle %}{{ filename }}{% endblock %}
+
+{% block sidebar_nav %}
+{% if session.get('user_role') == 'admin' %}
+<div class="nav-section">
+    <div class="nav-section-title">Main</div>
+    <a href="{{ url_for('admin.dashboard') }}" class="nav-item">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('admin.users') }}" class="nav-item">
+        <i data-lucide="users" class="nav-icon"></i> Manage Users
+    </a>
+    <a href="{{ url_for('admin.logs') }}" class="nav-item">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall Logs
+    </a>
+</div>
+{% else %}
+<div class="nav-section">
+    <div class="nav-section-title">Overview</div>
+    <a href="{{ url_for('caregiver.dashboard') }}" class="nav-item">
+        <i data-lucide="bar-chart-2" class="nav-icon"></i> Dashboard
+    </a>
+    <a href="{{ url_for('caregiver.logs') }}" class="nav-item">
+        <i data-lucide="clipboard-list" class="nav-icon"></i> Fall History
+    </a>
+</div>
+{% endif %}
+<div class="nav-section">
+    <div class="nav-section-title">Detection</div>
+    <a href="{{ url_for('detection.upload') }}" class="nav-item active">
+        <i data-lucide="video" class="nav-icon"></i> Analyze Video
+    </a>
+</div>
+<div class="nav-section">
+    <div class="nav-section-title">Account</div>
+    <a href="{{ url_for('auth.logout') }}" class="nav-item">
+        <i data-lucide="log-out" class="nav-icon"></i> Logout
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Video preview panel ──────────────────────────────────────── */
+.video-panel {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+@media (max-width: 1024px) {
+    .video-panel { grid-template-columns: 1fr; }
+}
+
+.live-preview-card {
+    background: #0F172A;
+    border-radius: 1rem;
+    overflow: hidden;
+    position: relative;
+    min-height: 320px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.live-preview-card .preview-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    color: #475569;
+    font-size: 0.9rem;
+    padding: 2rem;
+    text-align: center;
+}
+.live-preview-card .preview-placeholder span { font-size: 3rem; }
+
+#live-frame {
+    width: 100%;
+    height: auto;
+    display: none;
+    border-radius: 0;
+}
+
+.preview-badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    background: rgba(239,68,68,0.9);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    display: none;
+}
+.preview-badge .dot {
+    width: 7px; height: 7px;
+    background: white;
+    border-radius: 50%;
+    animation: livePulse 1s ease-in-out infinite;
+}
+@keyframes livePulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+}
+
+/* ── Side stats panel ─────────────────────────────────────────── */
+.side-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.mini-stat {
+    background: var(--surface);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+}
+.mini-stat .label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.25rem;
+}
+.mini-stat .value {
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+}
+.mini-stat.danger .value { color: var(--danger); }
+.mini-stat.green  .value { color: var(--success); }
+
+/* ── Progress area ────────────────────────────────────────────── */
+.progress-card {
+    background: var(--surface);
+    border-radius: 1rem;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+.progress-label span { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+.progress-label strong { font-size: 0.9rem; color: var(--text); }
+
+/* ── Fall alert flash ─────────────────────────────────────────── */
+.fall-flash {
+    background: linear-gradient(135deg, #FEF2F2, #FEE2E2);
+    border: 1.5px solid #FCA5A5;
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    animation: flashIn 0.35s ease, alertGlow 2.5s ease-in-out infinite;
+}
+@keyframes flashIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes alertGlow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.2); }
+    50%     { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+}
+.fall-flash .fi { font-size: 1.75rem; flex-shrink: 0; }
+.fall-flash h4  { color: #991B1B; font-size: 0.9rem; margin-bottom: 2px; }
+.fall-flash p   { color: #7F1D1D; font-size: 0.8rem; margin: 0; }
+
+/* ── Results summary ─────────────────────────────────────────── */
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+.result-box {
+    background: var(--surface);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    text-align: center;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+}
+.result-box .rv {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+    display: block;
+}
+.result-box.danger .rv { color: var(--danger); }
+.result-box .rl {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* ── Output video player ──────────────────────────────────────── */
+.output-video-card {
+    background: var(--surface);
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--border-light);
+    margin-bottom: 1.5rem;
+    display: none;
+}
+.output-video-card.visible { display: block; }
+.output-video-card .ov-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border-light);
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.output-video-card video {
+    width: 100%;
+    display: block;
+    background: #0F172A;
+}
+
+/* ── Log ─────────────────────────────────────────────────────── */
+.log-card {
+    background: var(--surface);
+    border-radius: 1rem;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+.log-card .log-header {
+    padding: 0.875rem 1.25rem;
+    border-bottom: 1px solid var(--border-light);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+}
+.status-log {
+    background: #0F172A;
+    padding: 1rem 1.25rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.78rem;
+    color: #94A3B8;
+    max-height: 220px;
+    overflow-y: auto;
+    line-height: 1.75;
+}
+.status-log .le        { padding: 1px 0; }
+.status-log .le.fall   { color: #F87171; font-weight: 700; }
+.status-log .le.ok     { color: #34D399; }
+.status-log .le.info   { color: #60A5FA; }
+</style>
+{% endblock %}
+
+{% block dashboard_content %}
+<div id="detection-process" data-filename="{{ filename }}">
+
+    <!-- ── Progress bar row ─────────────────────────────────────── -->
+    <div class="progress-card">
+        <div class="progress-label">
+            <strong id="progress-pct">0%</strong>
+            <span id="progress-msg">Initialising…</span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+        </div>
+    </div>
+
+    <!-- ── Main two-column panel ────────────────────────────────── -->
+    <div class="video-panel">
+
+        <!-- Live preview -->
+        <div class="live-preview-card">
+            <div class="preview-placeholder" id="preview-placeholder">
+                <span><i data-lucide="film" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i></span>
+                <p>Video preview will appear here<br>once processing begins…</p>
+            </div>
+            <img id="live-frame" alt="Live detection preview">
+            <div class="preview-badge" id="live-badge">
+                <span class="dot"></span> LIVE
+            </div>
+        </div>
+
+        <!-- Side stats -->
+        <div class="side-stats">
+            <div class="mini-stat danger">
+                <div class="label"><i data-lucide="alert-triangle"></i> Falls Detected</div>
+                <div class="value" id="s-falls">0</div>
+            </div>
+            <div class="mini-stat">
+                <div class="label"><i data-lucide="user"></i> People in Frame</div>
+                <div class="value" id="s-persons">0</div>
+            </div>
+            <div class="mini-stat">
+                <div class="label"><i data-lucide="bar-chart-2" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Frames Processed</div>
+                <div class="value" id="s-frames">0</div>
+            </div>
+            <div class="mini-stat green">
+                <div class="label">🔢 Progress</div>
+                <div class="value" id="s-pct">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Fall alert flashes (injected here) ───────────────────── -->
+    <div id="fall-alerts-container"></div>
+
+    <!-- ── Output video player (shown after complete) ─── -->
+    <div class="output-video-card" id="output-video-card">
+        <div class="ov-header">
+            <span><i data-lucide="film" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Output Video</span>
+            <a id="download-link" href="#" class="btn btn-primary btn-sm" download><i data-lucide="download" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Download</a>
+        </div>
+        <video id="output-video" controls playsinline
+               poster=""
+               style="max-height:520px;">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+
+    <!-- ── Results summary (shown after complete) ───────────────── -->
+    <div class="results-grid" id="results-grid" style="display:none;">
+        <div class="result-box danger">
+            <span class="rv" id="r-falls">0</span>
+            <span class="rl">Falls Detected</span>
+        </div>
+        <div class="result-box">
+            <span class="rv" id="r-frames">0</span>
+            <span class="rl">Frames Analysed</span>
+        </div>
+        <div class="result-box">
+            <span class="rv" id="r-persons">0</span>
+            <span class="rl">People Spotted</span>
+        </div>
+    </div>
+
+    <!-- ── Live log ─────────────────────────────────────────────── -->
+    <div class="log-card">
+        <div class="log-header"><i data-lucide="file-text" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> Detection Log</div>
+        <div class="status-log" id="status-log">
+            <div class="le info">[System] YOLOv8 model loading — standby…</div>
+        </div>
+    </div>
+
+    <!-- ── Action buttons ───────────────────────────────────────── -->
+    <div style="margin-top:1.5rem; display:flex; gap:1rem; flex-wrap:wrap;">
+        <a href="{{ url_for('detection.upload') }}" class="btn btn-secondary">
+            <i data-lucide="upload" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Upload Another Video
+        </a>
+        {% if session.get('user_role') == 'admin' %}
+        <a href="{{ url_for('admin.logs') }}" class="btn btn-primary"><i data-lucide="clipboard-list" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> View All Logs</a>
+        {% else %}
+        <a href="{{ url_for('caregiver.logs') }}" class="btn btn-primary"><i data-lucide="clipboard-list" style="width:1.2em;height:1.2em;vertical-align:middle;margin-right:4px;"></i> View My Logs</a>
+        {% endif %}
+    </div>
+
+</div><!-- #detection-process -->
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/detection.js') }}"></script>
+{% endblock %}

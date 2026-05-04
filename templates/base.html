@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered Fall Detection and Emergency Alert System for elderly care using YOLOv8">
+    <title>{% block title %}FallGuard AI{% endblock %} — Fall Detection System</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block extra_css %}{% endblock %}
+
+    <!-- Favicon (inline SVG) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/></svg>">
+</head>
+<body>
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container" id="flash-container">
+        {% for category, message in messages %}
+        <div class="flash-message flash-{{ category }}">
+            <span>
+                {% if category == 'success' %}<i data-lucide="check-circle"></i>{% elif category == 'error' %}<i data-lucide="alert-circle"></i>{% else %}<i data-lucide="info"></i>{% endif %}
+            </span>
+            <span>{{ message }}</span>
+            <button class="close-flash" aria-label="Close">&times;</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- Page Content -->
+    {% block content %}{% endblock %}
+
+    <!-- Global Info Widget -->
+    <div class="global-info-widget">
+        <div class="info-card">
+            <h4>FallGuard AI</h4>
+            <p><strong>System:</strong> Real-time Elderly Fall Detection</p>
+            <p><strong>AI Model:</strong> Ultralytics YOLOv8 (Pose Estimation Skeleton Tracking)</p>
+            <p><strong>Backend:</strong> Python / Flask Framework</p>
+            <p><strong>Alert Network:</strong> Twilio SMS & Voice Integrations</p>
+            <p style="margin-top:12px; font-size:0.75rem; color:#64748b; font-style:italic;">Processing local camera feeds or uploaded video files to guarantee elderly safety through multi-frame confirmation algorithms.</p>
+        </div>
+        <button class="info-fab" aria-label="System Info"><i data-lucide="info"></i></button>
+    </div>
+
+    <!-- Main JS -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            lucide.createIcons();
+        });
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,9 @@
+flask==3.0.0
+gunicorn==21.2.0
+ultralytics==8.1.0
+opencv-python-headless==4.9.0.80
+twilio==9.0.0
+python-dotenv==1.0.0
+Pillow==10.2.0
+werkzeug==3.0.1
+numpy==1.26.3
