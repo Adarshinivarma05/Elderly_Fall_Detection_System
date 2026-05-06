@@ -220,27 +220,57 @@ function initDetectionStream() {
 /* ────────────────────────────────────────────────────────────────
    Web Audio alarm — repeating beeps for 15 seconds
 ──────────────────────────────────────────────────────────────── */
+var _alarmCtx = null;
+var _alarmTimer = null;
+
 function playAlarm() {
     try {
-        var ctx = new (window.AudioContext || window.webkitAudioContext)();
-        var interval = 0.32;
-        var beepDuration = 0.18;
-        var totalDuration = 15;
-        var count = Math.round(totalDuration / interval);
-        for (var i = 0; i < count; i++) {
-            (function (idx) {
-                var osc  = ctx.createOscillator();
-                var gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.frequency.value = 880;
-                osc.type = 'square';
-                gain.gain.value = 0.25;
-                var start = ctx.currentTime + idx * interval;
-                osc.start(start);
-                osc.stop(start + beepDuration);
-            })(i);
+        // Stop any previous alarm so we don't stack instances
+        if (_alarmTimer) { clearInterval(_alarmTimer); _alarmTimer = null; }
+
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!_alarmCtx || _alarmCtx.state === 'closed') {
+            _alarmCtx = new AC();
         }
+        // Browsers may suspend the context until a user gesture — try to resume.
+        if (_alarmCtx.state === 'suspended' && _alarmCtx.resume) {
+            _alarmCtx.resume();
+        }
+
+        var totalDuration = 15;     // seconds
+        var interval = 0.4;          // seconds between beep starts
+        var beepDuration = 0.22;     // seconds each beep lasts
+        var startedAt = _alarmCtx.currentTime;
+
+        function scheduleBeep(at) {
+            var osc  = _alarmCtx.createOscillator();
+            var gain = _alarmCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.value = 880;
+            // Quick attack/release envelope to avoid clicks and keep beeps distinct
+            gain.gain.setValueAtTime(0.0001, at);
+            gain.gain.exponentialRampToValueAtTime(0.3, at + 0.01);
+            gain.gain.setValueAtTime(0.3, at + beepDuration - 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, at + beepDuration);
+            osc.connect(gain);
+            gain.connect(_alarmCtx.destination);
+            osc.start(at);
+            osc.stop(at + beepDuration);
+        }
+
+        // Fire the first beep immediately, then repeat via setInterval so the
+        // browser can't drop everything if it throttles a long pre-scheduled batch.
+        scheduleBeep(_alarmCtx.currentTime);
+        _alarmTimer = setInterval(function () {
+            if (!_alarmCtx) return;
+            var elapsed = _alarmCtx.currentTime - startedAt;
+            if (elapsed >= totalDuration) {
+                clearInterval(_alarmTimer);
+                _alarmTimer = null;
+                return;
+            }
+            scheduleBeep(_alarmCtx.currentTime);
+        }, interval * 1000);
     } catch (e) {
         console.warn('Audio alarm error', e);
     }
